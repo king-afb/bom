@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>💣 爆弾ゲーム</title>
+  <style>
+    :root{
+      --bg1:#121212;
+      --bg2:#2a0909;
+      --card:#1f1f1f;
+      --text:#ffffff;
+      --muted:#bdbdbd;
+      --accent:#ff3b30;
+      --accent2:#ff9500;
+      --green:#34c759;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif;
+      color:var(--text);
+      background:radial-gradient(circle at top, #3a1010 0%, var(--bg1) 48%, #050505 100%);
+      display:flex;
+      justify-content:center;
+      padding:20px 14px 40px;
+      user-select:none;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .app{
+      width:min(100%,520px);
+    }
+    h1{
+      text-align:center;
+      font-size:clamp(30px,8vw,48px);
+      margin:8px 0 18px;
+      letter-spacing:.03em;
+    }
+    .card{
+      background:rgba(31,31,31,.94);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:22px;
+      padding:18px;
+      box-shadow:0 16px 45px rgba(0,0,0,.35);
+      margin-bottom:16px;
+    }
+    .label{
+      display:block;
+      font-weight:800;
+      margin-bottom:8px;
+    }
+    input,select{
+      width:100%;
+      font-size:18px;
+      border-radius:14px;
+      border:1px solid #555;
+      background:#111;
+      color:white;
+      padding:13px 14px;
+      outline:none;
+    }
+    input:focus,select:focus{
+      border-color:var(--accent2);
+    }
+    .row{
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .row > *{flex:1}
+    .player-input{
+      margin-top:10px;
+    }
+    button{
+      width:100%;
+      border:0;
+      border-radius:18px;
+      padding:15px 16px;
+      font-size:20px;
+      font-weight:900;
+      cursor:pointer;
+      touch-action:manipulation;
+    }
+    .primary{
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      color:white;
+      box-shadow:0 8px 22px rgba(255,59,48,.28);
+    }
+    .secondary{
+      background:#333;
+      color:#fff;
+    }
+    .toggle{
+      margin-top:12px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      color:var(--muted);
+      font-size:15px;
+    }
+    .toggle input{
+      width:22px;
+      height:22px;
+    }
+    .hidden{display:none!important}
+
+    .game-card{
+      text-align:center;
+      overflow:hidden;
+      position:relative;
+    }
+    .turn-label{
+      color:var(--muted);
+      font-size:17px;
+      margin-bottom:8px;
+    }
+    .player-name{
+      font-size:clamp(32px,10vw,56px);
+      font-weight:1000;
+      line-height:1.1;
+      margin:4px 0 16px;
+      word-break:break-word;
+    }
+    .bomb{
+      font-size:clamp(100px,34vw,180px);
+      line-height:1;
+      margin:6px 0 10px;
+      filter:drop-shadow(0 12px 18px rgba(0,0,0,.45));
+      transition:transform .08s ease;
+    }
+    .bomb.shake{
+      animation:shake .32s linear;
+    }
+    @keyframes shake{
+      0%,100%{transform:translateX(0) rotate(0)}
+      20%{transform:translateX(-8px) rotate(-4deg)}
+      40%{transform:translateX(8px) rotate(4deg)}
+      60%{transform:translateX(-6px) rotate(-3deg)}
+      80%{transform:translateX(6px) rotate(3deg)}
+    }
+    .bomb-button{
+      min-height:120px;
+      background:linear-gradient(180deg,#ff453a,#c91515);
+      border:4px solid rgba(255,255,255,.16);
+      box-shadow:
+        inset 0 -8px 0 rgba(0,0,0,.2),
+        0 12px 24px rgba(255,0,0,.25);
+      color:#fff;
+      font-size:clamp(26px,7vw,38px);
+    }
+    .bomb-button:active{
+      transform:translateY(5px);
+      box-shadow:
+        inset 0 -3px 0 rgba(0,0,0,.2),
+        0 5px 12px rgba(255,0,0,.22);
+    }
+    .hint{
+      color:var(--muted);
+      margin:12px 0 0;
+      font-size:14px;
+    }
+    .counter{
+      margin-top:12px;
+      color:#d8d8d8;
+      font-size:15px;
+    }
+
+    .explosion{
+      position:fixed;
+      inset:0;
+      background:radial-gradient(circle,#fff7a3 0%,#ff7a00 18%,#ff1f00 38%,#240000 68%,#000 100%);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      z-index:100;
+      padding:22px;
+      text-align:center;
+      animation:flash .35s ease-out;
+    }
+    @keyframes flash{
+      from{filter:brightness(3); transform:scale(1.06)}
+      to{filter:brightness(1); transform:scale(1)}
+    }
+    .boom{
+      font-size:clamp(80px,30vw,170px);
+      line-height:1;
+    }
+    .boom-text{
+      font-size:clamp(42px,13vw,76px);
+      font-weight:1000;
+      margin:8px 0;
+      text-shadow:0 4px 12px #000;
+    }
+    .loser{
+      font-size:clamp(26px,8vw,42px);
+      font-weight:900;
+      margin-bottom:22px;
+    }
+    .explosion .restart{
+      max-width:360px;
+      background:white;
+      color:#b00000;
+    }
+    .small{
+      max-width:360px;
+      margin-top:10px;
+      background:rgba(0,0,0,.55);
+      color:white;
+      border:1px solid rgba(255,255,255,.25);
+    }
+    .rules{
+      color:#ddd;
+      font-size:14px;
+      line-height:1.7;
+    }
+    .rules strong{color:#fff}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>💣 爆弾ゲーム</h1>
+
+    <section id="setupScreen">
+      <div class="card">
+        <label class="label" for="playerCount">参加人数</label>
+        <select id="playerCount">
+          <option value="2">2人</option>
+          <option value="3">3人</option>
+          <option value="4" selected>4人</option>
+          <option value="5">5人</option>
+          <option value="6">6人</option>
+          <option value="7">7人</option>
+          <option value="8">8人</option>
+          <option value="9">9人</option>
+          <option value="10">10人</option>
+        </select>
+
+        <div id="playerInputs"></div>
+
+        <label class="toggle">
+          <input type="checkbox" id="soundToggle" checked />
+          効果音を鳴らす
+        </label>
+
+        <label class="toggle">
+          <input type="checkbox" id="vibrationToggle" checked />
+          対応端末では振動させる
+        </label>
+      </div>
+
+      <button id="startBtn" class="primary">ゲーム開始 🔥</button>
+
+      <div class="card rules" style="margin-top:16px">
+        <strong>遊び方</strong><br>
+        ① 順番にスマホを回します。<br>
+        ② 自分の番で赤いボタンを1回押します。<br>
+        ③ 爆発しなければ次の人へ。<br>
+        ④ 💥爆発した人の負け！<br><br>
+        爆発するタイミングは毎回ランダムです。
+      </div>
+    </section>
+
+    <section id="gameScreen" class="hidden">
+      <div class="card game-card">
+        <div class="turn-label">いまの番は…</div>
+        <div id="currentPlayer" class="player-name">プレイヤー1</div>
+        <div id="bomb" class="bomb">💣</div>
+        <button id="bombBtn" class="bomb-button">押す！</button>
+        <div class="hint">押したら次の人にスマホを渡してね</div>
+        <div id="pressCounter" class="counter">押した回数：0回</div>
+      </div>
+
+      <button id="quitBtn" class="secondary">最初からやり直す</button>
+    </section>
+  </main>
+
+  <section id="explosionScreen" class="explosion hidden">
+    <div class="boom">💥</div>
+    <div class="boom-text">ドカーン！</div>
+    <div id="loserText" class="loser"></div>
+    <button id="restartSameBtn" class="restart">同じメンバーでもう一度</button>
+    <button id="backSetupBtn" class="small">人数・名前を変更</button>
+  </section>
+
+  <script>
+    const playerCount = document.getElementById('playerCount');
+    const playerInputs = document.getElementById('playerInputs');
+    const setupScreen = document.getElementById('setupScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const explosionScreen = document.getElementById('explosionScreen');
+    const currentPlayerEl = document.getElementById('currentPlayer');
+    const loserText = document.getElementById('loserText');
+    const pressCounter = document.getElementById('pressCounter');
+    const bomb = document.getElementById('bomb');
+    const bombBtn = document.getElementById('bombBtn');
+    const soundToggle = document.getElementById('soundToggle');
+    const vibrationToggle = document.getElementById('vibrationToggle');
+
+    let players = [];
+    let currentIndex = 0;
+    let presses = 0;
+    let explodeAt = 0;
+    let locked = false;
+    let audioCtx = null;
+
+    function buildPlayerInputs() {
+      const count = Number(playerCount.value);
+      const oldValues = [...playerInputs.querySelectorAll('input')].map(i => i.value);
+      playerInputs.innerHTML = '';
+
+      for (let i = 0; i < count; i++) {
+        const input = document.createElement('input');
+        input.className = 'player-input';
+        input.type = 'text';
+        input.maxLength = 15;
+        input.placeholder = `プレイヤー${i + 1}の名前`;
+        input.value = oldValues[i] || '';
+        playerInputs.appendChild(input);
+      }
+    }
+
+    playerCount.addEventListener('change', buildPlayerInputs);
+    buildPlayerInputs();
+
+    function makePlayers() {
+      const inputs = [...playerInputs.querySelectorAll('input')];
+      return inputs.map((input, i) => input.value.trim() || `プレイヤー${i + 1}`);
+    }
+
+    function chooseExplosionPoint() {
+      // すぐ爆発しすぎず、長すぎもしない範囲。
+      // 参加人数に応じて最低・最大回数を調整。
+      const n = players.length;
+      const min = Math.max(4, n);
+      const max = Math.max(12, n * 5);
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function startRound() {
+      currentIndex = Math.floor(Math.random() * players.length);
+      presses = 0;
+      explodeAt = chooseExplosionPoint();
+      locked = false;
+      pressCounter.textContent = '押した回数：0回';
+      currentPlayerEl.textContent = players[currentIndex];
+      explosionScreen.classList.add('hidden');
+      setupScreen.classList.add('hidden');
+      gameScreen.classList.remove('hidden');
+    }
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+      players = makePlayers();
+      startRound();
+    });
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function beep(freq = 180, duration = 0.08, volume = 0.06) {
+      if (!soundToggle.checked) return;
+      try {
+        const ctx = getAudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = freq;
+        gain.gain.value = volume;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.stop(ctx.currentTime + duration);
+      } catch(e) {}
+    }
+
+    function explosionSound() {
+      if (!soundToggle.checked) return;
+      try {
+        const ctx = getAudioContext();
+        const duration = 0.8;
+        const bufferSize = ctx.sampleRate * duration;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        for (let i = 0; i < bufferSize; i++) {
+          const decay = 1 - i / bufferSize;
+          data[i] = (Math.random() * 2 - 1) * decay * decay;
+        }
+
+        const source = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        gain.gain.value = 0.45;
+        source.buffer = buffer;
+        source.connect(gain);
+        gain.connect(ctx.destination);
+        source.start();
+      } catch(e) {}
+    }
+
+    function vibrate(pattern) {
+      if (vibrationToggle.checked && navigator.vibrate) {
+        navigator.vibrate(pattern);
+      }
+    }
+
+    bombBtn.addEventListener('click', () => {
+      if (locked) return;
+      locked = true;
+
+      presses++;
+      pressCounter.textContent = `押した回数：${presses}回`;
+
+      bomb.classList.remove('shake');
+      void bomb.offsetWidth;
+      bomb.classList.add('shake');
+
+      beep(150 + Math.min(presses * 8, 220), 0.06, 0.05);
+      vibrate(35);
+
+      if (presses >= explodeAt) {
+        const loser = players[currentIndex];
+        setTimeout(() => {
+          explosionSound();
+          vibrate([180, 70, 250, 70, 400]);
+          loserText.textContent = `${loser} の負け！`;
+          explosionScreen.classList.remove('hidden');
+          locked = false;
+        }, 220);
+        return;
+      }
+
+      setTimeout(() => {
+        currentIndex = (currentIndex + 1) % players.length;
+        currentPlayerEl.textContent = players[currentIndex];
+        locked = false;
+      }, 280);
+    });
+
+    document.getElementById('restartSameBtn').addEventListener('click', startRound);
+
+    document.getElementById('backSetupBtn').addEventListener('click', () => {
+      explosionScreen.classList.add('hidden');
+      gameScreen.classList.add('hidden');
+      setupScreen.classList.remove('hidden');
+    });
+
+    document.getElementById('quitBtn').addEventListener('click', () => {
+      gameScreen.classList.add('hidden');
+      setupScreen.classList.remove('hidden');
+    });
+  </script>
+</body>
+</html>
